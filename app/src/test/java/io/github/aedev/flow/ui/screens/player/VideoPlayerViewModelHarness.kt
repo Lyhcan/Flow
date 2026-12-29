@@ -239,6 +239,7 @@ internal class VideoPlayerViewModelHarness(
             resetYouTubeSession = mockk(relaxed = true),
             feedback = mockk(relaxed = true),
             externalPlayer = mockk(relaxed = true),
+            fushiCoordinator = mockk(relaxed = true),
             networkDispatcher = testDispatcher,
             ioDispatcher = testDispatcher,
         )

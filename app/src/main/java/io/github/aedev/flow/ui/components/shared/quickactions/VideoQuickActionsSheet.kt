@@ -44,6 +44,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.VideoCollaborator
+import io.github.aedev.flow.fushi.fushiPlaybackActionRow
 import io.github.aedev.flow.ui.components.profiles.OtherProfilesPage
 import io.github.aedev.flow.ui.components.profiles.sharedProfileSwitchViewModel
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
@@ -161,7 +162,7 @@ fun VideoQuickActionsBottomSheet(
                 if (!video.isShort) {
                     QuickActionsGroup(
                         title = stringResource(R.string.playback_header),
-                        rows = playbackRows(video, viewModel, close, onPlayNow),
+                        rows = playbackRows(video, title, thumbnailUrl, viewModel, close, onPlayNow),
                     )
                 }
                 if (showChannel && video.channelId.isNotBlank()) {
@@ -272,11 +273,22 @@ private fun VideoPrimaryActions(
 @Composable
 private fun playbackRows(
     video: Video,
+    title: String,
+    thumbnailUrl: String,
     viewModel: QuickActionsViewModel,
     onDismiss: () -> Unit,
     onPlayNow: (() -> Unit)?,
-): List<QuickActionRow> =
-    listOfNotNull(
+): List<QuickActionRow> {
+    val downloadedIds by viewModel.downloadedVideoIds.collectAsStateWithLifecycle()
+    val fushiRow =
+        fushiPlaybackActionRow(
+            video = video,
+            title = title,
+            thumbnailUrl = thumbnailUrl,
+            isDownloaded = video.id in downloadedIds,
+            onDismiss = onDismiss,
+        )
+    return listOfNotNull(
         onPlayNow?.let { play ->
             actionRow(
                 "play_now",
@@ -288,6 +300,7 @@ private fun playbackRows(
                 onDismiss()
             }
         },
+        fushiRow,
         actionRow(
             "play_next",
             Icons.Outlined.QueuePlayNext,
@@ -307,6 +320,7 @@ private fun playbackRows(
             onDismiss()
         },
     )
+}
 
 @Composable
 private fun feedRows(

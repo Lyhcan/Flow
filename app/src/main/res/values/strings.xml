@@ -3391,6 +3391,24 @@
     <string name="dlna_cast_no_stream">This video can\'t be cast</string>
     <string name="open_in_external_player">Open in another player</string>
     <string name="external_player_unavailable">This video can\'t be opened in another player</string>
+    <!-- Fushi external player integration -->
+    <string name="fushi_settings_title">Fushi</string>
+    <string name="fushi_open_videos_title">Open videos in Fushi</string>
+    <string name="fushi_open_videos_summary">Play regular videos in Fushi instead of the built-in player. Shorts and Music stay in Flow.</string>
+    <string name="fushi_target_app_title">Fushi app</string>
+    <string name="fushi_target_auto">Auto</string>
+    <string name="fushi_target_fushi">Fushi</string>
+    <string name="fushi_target_fushi_bench">Fushi Bench</string>
+    <string name="fushi_status_installed">Installed</string>
+    <string name="fushi_status_not_installed">Not installed</string>
+    <string name="fushi_target_auto_resolved">Auto (%1$s)</string>
+    <string name="fushi_target_with_status">%1$s · %2$s</string>
+    <string name="settings_keywords_fushi">fushi external player bench video</string>
+    <string name="fushi_play_in_flow">Play in Flow</string>
+    <string name="fushi_play_in_flow_desc">Use built-in player</string>
+    <string name="fushi_watch_in_fushi">Watch in Fushi</string>
+    <string name="fushi_app_not_installed">%1$s isn\'t installed — playing in Flow</string>
+    <string name="fushi_open_failed">Couldn\'t open in %1$s — playing in Flow</string>
     <string name="dlna_stop_casting">Stop Casting</string>
     <string name="cast_to_tv_desc">Play the queue on a TV or speaker</string>
     <string name="cast_song_unavailable">Can\'t cast %1$s, skipped</string>

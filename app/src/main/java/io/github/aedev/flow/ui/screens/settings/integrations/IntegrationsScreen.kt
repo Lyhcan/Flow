@@ -15,9 +15,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.BuildConfig
 import io.github.aedev.flow.R
+import io.github.aedev.flow.fushi.fushiSection
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
 import io.github.aedev.flow.ui.components.settings.SettingsPage
 import io.github.aedev.flow.ui.components.settings.SettingsTarget
@@ -60,12 +63,18 @@ internal fun IntegrationsScreen(
     val aiReport by viewModel.aiReport.collectAsStateWithLifecycle()
     val aiReportName by viewModel.aiReportName.collectAsStateWithLifecycle()
     val aiListSourceInput by viewModel.aiListSourceInput.collectAsStateWithLifecycle()
+    val fushiTargetApp by viewModel.fushiTargetApp.collectAsStateWithLifecycle()
+    val fushiInstallStatus by viewModel.fushiInstallStatus.collectAsStateWithLifecycle()
     val aiListSourceLabel = if (aiListSource.isDefault) stringResource(R.string.ai_list_source_default) else aiListSource.host
     val aiReportNameLabel = aiReportName.ifBlank { stringResource(R.string.ai_report_name_unset) }
     val uriHandler = LocalUriHandler.current
     val snackbarHostState = remember { SnackbarHostState() }
     var dialog by rememberSaveable { mutableStateOf<IntegrationsDialog?>(null) }
     var colourCategory by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshFushiInstallStatus()
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.discordFailures.collect { snackbarHostState.showSnackbar(it) }
@@ -136,6 +145,13 @@ internal fun IntegrationsScreen(
         group(key = "integrations.dislikes.group", header = R.string.player_settings_rytd_title) {
             switch(IntegrationsIndex.dislikes, viewModel.dislikes, viewModel::setDislikes, icon = Icons.Outlined.ThumbDownOffAlt)
         }
+        fushiSection(
+            openVideosInFushi = viewModel.fushiOpenVideos,
+            onOpenVideosInFushiChange = viewModel::setFushiOpenVideos,
+            targetApp = fushiTargetApp,
+            installStatus = fushiInstallStatus,
+            onPickTargetApp = { dialog = IntegrationsDialog.FUSHI_TARGET_APP },
+        )
         if (BuildConfig.UPDATER_ENABLED) {
             discordSection(
                 state = discordState,

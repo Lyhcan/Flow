@@ -222,6 +222,23 @@ internal object IntegrationsIndex {
             availability = SettingAvailability.GithubOnly,
             destination = page,
         )
+    val fushiOpenVideos =
+        SettingEntry(
+            key = "integrations.fushi.open_videos",
+            title = R.string.fushi_open_videos_title,
+            summary = R.string.fushi_open_videos_summary,
+            keywords = R.string.settings_keywords_fushi,
+            section = R.string.fushi_settings_title,
+            destination = page,
+        )
+    val fushiTargetApp =
+        SettingEntry(
+            key = "integrations.fushi.target_app",
+            title = R.string.fushi_target_app_title,
+            keywords = R.string.settings_keywords_fushi,
+            section = R.string.fushi_settings_title,
+            destination = page,
+        )
 
     val all =
         listOf(
@@ -250,5 +267,7 @@ internal object IntegrationsIndex {
             dislikes,
             discord,
             discordAccount,
+            fushiOpenVideos,
+            fushiTargetApp,
         )
 }

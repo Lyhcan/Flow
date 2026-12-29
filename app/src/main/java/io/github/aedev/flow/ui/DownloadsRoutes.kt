@@ -27,7 +27,7 @@ internal fun NavGraphBuilder.downloadsRoutes(
                 onBackClick = if (route == DOWNLOADS_ROUTE) ({ navController.popBackStack() }) else null,
                 onVideoClick = { videos, index ->
                     val videoList = videos.map { it.video }
-                    playerViewModel.playPlaylist(videoList, index, downloadsTitle)
+                    playerViewModel.playPlaylist(videoList, index, downloadsTitle, forceInternal = true)
                     GlobalPlayerState.setCurrentVideo(videoList[index])
                 },
                 onMusicClick = { tracks, index ->

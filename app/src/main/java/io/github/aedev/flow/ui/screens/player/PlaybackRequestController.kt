@@ -3,9 +3,11 @@ package io.github.aedev.flow.ui.screens.player
 import android.content.Context
 import android.util.Log
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.dao.WatchProgress
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.video.AutoDownloadTrigger
+import io.github.aedev.flow.fushi.FushiPlaybackInterception
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
@@ -45,6 +47,7 @@ internal class PlaybackRequestController(
     private val recovery: PlaybackRecoveryController,
     private val presence: PlaybackPresenceController,
     private val scope: CoroutineScope,
+    private val fushiInterception: FushiPlaybackInterception = FushiPlaybackInterception.DISABLED,
 ) {
     private val watchSessions = collaborators.watchSessions
     private val upcomingPremiere = collaborators.upcomingPremiere
@@ -82,9 +85,13 @@ internal class PlaybackRequestController(
         video: Video,
         userOpened: Boolean,
         startPositionMs: Long?,
+        forceInternal: Boolean = false,
     ) {
         // While this device drives another one, the video plays there.
         if (userOpened) PlaybackTarget.current?.let { return it.play(listOf(video.id), 0, music = false) }
+        if (userOpened && !forceInternal && fushiInterception.tryInterceptPlayback(video, startPositionMs, ::prepareForExternalFushiLaunch)) {
+            return
+        }
         val isMiniPlayerCollapsed =
             GlobalPlayerState.miniPlayerExpansionState.value == MiniPlayerExpansionState.COLLAPSED
         if (uiState.value.shouldReopenInsteadOfPlaying(video.id, playerManager.playerState.value, isMiniPlayerCollapsed)) {
@@ -197,12 +204,49 @@ internal class PlaybackRequestController(
         load(videoId, resumePositionOverrideMs = position, ignoreLocalCopy = true)
     }
 
+    fun tryInterceptHistoryVideo(video: Video): Boolean =
+        PlaybackTarget.current == null &&
+            fushiInterception.tryInterceptPlayback(video, startPositionMs = null, onBeforeLaunch = ::prepareForExternalFushiLaunch)
+
+    fun openInFushi(
+        launchContext: Context,
+        video: Video,
+        titleOverride: String?,
+        thumbnailOverride: String?,
+        watchProgressOverride: WatchProgress?,
+        isDownloadedOffline: Boolean,
+    ) {
+        val opened =
+            fushiInterception.openDirectly(
+                launchContext = launchContext,
+                video = video,
+                titleOverride = titleOverride,
+                thumbnailOverride = thumbnailOverride,
+                watchProgressOverride = watchProgressOverride,
+                isDownloadedOffline = isDownloadedOffline,
+                onBeforeLaunch = ::prepareForExternalFushiLaunch,
+            )
+        if (!opened) {
+            playVideo(video, userOpened = true, startPositionMs = null, forceInternal = true)
+        }
+    }
+
+    private fun prepareForExternalFushiLaunch() {
+        if (uiState.value.cachedVideo != null || GlobalPlayerState.currentVideo.value != null) {
+            clearVideo()
+        }
+        if (EnhancedMusicPlayerManager.isPlaying()) {
+            EnhancedMusicPlayerManager.pause()
+        }
+    }
+
     fun playPlaylist(
         videos: List<Video>,
         startIndex: Int,
         title: String?,
         shuffle: Boolean?,
         more: QueuePageSource? = null,
+        forceInternal: Boolean = false,
     ) {
         if (videos.isEmpty()) return
         val startVideo = videos.getOrNull(startIndex) ?: videos.first()
@@ -215,6 +259,9 @@ internal class PlaybackRequestController(
             } else {
                 return remote.play(videos.map(Video::id), videos.indexOf(startVideo), music = false)
             }
+        }
+        if (!forceInternal && fushiInterception.tryInterceptPlayback(startVideo, null, ::prepareForExternalFushiLaunch)) {
+            return
         }
 
         EnhancedMusicPlayerManager.stop()

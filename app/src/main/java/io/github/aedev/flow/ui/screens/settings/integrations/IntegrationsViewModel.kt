@@ -15,10 +15,16 @@ import io.github.aedev.flow.data.local.SponsorBlockSkipButtonStyle
 import io.github.aedev.flow.data.model.SponsorBlockCategories
 import io.github.aedev.flow.discord.DiscordLinkResult
 import io.github.aedev.flow.discord.DiscordPresenceController
+import io.github.aedev.flow.fushi.FushiInstallStatus
+import io.github.aedev.flow.fushi.FushiInstallationProbe
+import io.github.aedev.flow.fushi.FushiTargetApp
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
@@ -37,6 +43,7 @@ class IntegrationsViewModel
         private val discord: DiscordPresenceController,
         private val aiList: AiListRepository,
         private val aiHideTally: AiHideTally,
+        private val fushiProbe: FushiInstallationProbe,
     ) : SettingsViewModel() {
         val sponsorBlock = preferences.sponsorBlockEnabled.asState(false)
         val submitButton = preferences.sbSubmitEnabled.asState(false)
@@ -65,6 +72,10 @@ class IntegrationsViewModel
         val aiReport = preferences.aiListReportEnabled.asState(false)
         val aiReportName = preferences.aiListReportName.asState("")
         val discordState = discord.settingsState
+        val fushiOpenVideos = preferences.openVideosInFushi.asState(false)
+        val fushiTargetApp = preferences.fushiTargetApp.asState(FushiTargetApp.AUTO)
+        private val _fushiInstallStatus = MutableStateFlow(fushiProbe.probe())
+        val fushiInstallStatus: StateFlow<FushiInstallStatus> = _fushiInstallStatus.asStateFlow()
 
         /** Every category's flows are built once here, not per recomposition. */
         val segments =
@@ -151,6 +162,14 @@ class IntegrationsViewModel
         fun retryDiscord() = write { report(discord.retry()) }
 
         fun unlinkDiscord() = write { discord.unlink() }
+
+        fun setFushiOpenVideos(value: Boolean) = write { preferences.setOpenVideosInFushi(value) }
+
+        fun setFushiTargetApp(target: FushiTargetApp) = write { preferences.setFushiTargetApp(target) }
+
+        fun refreshFushiInstallStatus() {
+            _fushiInstallStatus.value = fushiProbe.probe()
+        }
 
         private fun report(result: DiscordLinkResult) {
             if (result is DiscordLinkResult.Failure && result.message.isNotBlank()) _discordFailures.tryEmit(result.message)

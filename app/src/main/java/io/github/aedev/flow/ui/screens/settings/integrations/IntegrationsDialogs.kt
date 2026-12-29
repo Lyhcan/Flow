@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.SponsorBlockSkipButtonStyle
+import io.github.aedev.flow.fushi.FushiTargetDialog
 import io.github.aedev.flow.ui.components.shared.FlowAlertDialog
 import io.github.aedev.flow.ui.components.shared.FlowChoice
 import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
@@ -59,7 +60,7 @@ private val CustomButtonSpacing = 12.dp
 private const val ARGB_MASK = 0xFFFFFFFFL
 private const val LIGHT_SWATCH_LUMINANCE = 0.5f
 
-internal enum class IntegrationsDialog { USER_ID, DISCORD_RISK, SKIP_BUTTON_STYLE, AI_LIST_SOURCE, AI_REPORT_NAME, AI_HIDDEN }
+internal enum class IntegrationsDialog { USER_ID, DISCORD_RISK, SKIP_BUTTON_STYLE, AI_LIST_SOURCE, AI_REPORT_NAME, AI_HIDDEN, FUSHI_TARGET_APP }
 
 @StringRes
 private fun skipButtonStyleDetail(style: SponsorBlockSkipButtonStyle): Int =
@@ -159,6 +160,17 @@ internal fun IntegrationsDialogs(
                 entries = entries,
                 onShow = viewModel::showAiHidden,
                 onReset = viewModel::resetAiHidden,
+                onDismiss = onDismiss,
+            )
+        }
+
+        IntegrationsDialog.FUSHI_TARGET_APP -> {
+            val selectedTarget by viewModel.fushiTargetApp.collectAsStateWithLifecycle()
+            val installStatus by viewModel.fushiInstallStatus.collectAsStateWithLifecycle()
+            FushiTargetDialog(
+                selected = selectedTarget,
+                installStatus = installStatus,
+                onSelect = viewModel::setFushiTargetApp,
                 onDismiss = onDismiss,
             )
         }

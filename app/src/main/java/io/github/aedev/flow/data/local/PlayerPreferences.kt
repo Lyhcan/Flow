@@ -45,6 +45,8 @@ import io.github.aedev.flow.utils.DateContextMode
 import io.github.aedev.flow.utils.DateDisplayMode
 import io.github.aedev.flow.utils.DateFormatStyle
 import io.github.aedev.flow.utils.NetworkState
+import io.github.aedev.flow.fushi.FushiContract
+import io.github.aedev.flow.fushi.FushiTargetApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -113,6 +115,8 @@ private val BackupExcludedKeys =
         "app_lock_hide_in_recents",
         WatchActionDefaultsMigration.UPGRADED.name,
         "recent_share_targets",
+        FushiContract.PREF_OPEN_VIDEOS_IN_FUSHI,
+        FushiContract.PREF_FUSHI_TARGET_APP,
     )
 
 private val ReminderJson = Json { ignoreUnknownKeys = true }
@@ -623,6 +627,8 @@ class PlayerPreferences(
         val LAST_DOWNLOAD_SUBTITLE_LANGUAGE = device(stringPreferencesKey("last_download_subtitle_language"))
         val LAST_BATCH_DOWNLOAD_QUALITY = device(stringPreferencesKey("last_batch_download_quality"))
         val DOWNLOAD_SUBTITLE_FILE = device(booleanPreferencesKey("download_subtitle_file"))
+        val OPEN_VIDEOS_IN_FUSHI = device(booleanPreferencesKey(FushiContract.PREF_OPEN_VIDEOS_IN_FUSHI))
+        val FUSHI_TARGET_APP = device(stringPreferencesKey(FushiContract.PREF_FUSHI_TARGET_APP))
         val AUTO_DOWNLOAD_OPENED_VIDEOS = device(stringPreferencesKey("auto_download_opened_videos"))
         val PROXY_ENABLED = device(booleanPreferencesKey("proxy_enabled"))
         val PROXY_TYPE = device(stringPreferencesKey("proxy_type"))
@@ -5847,6 +5853,26 @@ class PlayerPreferences(
     suspend fun setDownloadAskEveryTime(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.DOWNLOAD_ASK_EVERY_TIME] = enabled
+        }
+    }
+
+    val openVideosInFushi: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.OPEN_VIDEOS_IN_FUSHI] ?: false }
+
+    suspend fun setOpenVideosInFushi(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.OPEN_VIDEOS_IN_FUSHI] = enabled
+        }
+    }
+
+    val fushiTargetApp: Flow<FushiTargetApp> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> FushiTargetApp.fromPrefValue(preferences[DeviceKeys.FUSHI_TARGET_APP]) }
+
+    suspend fun setFushiTargetApp(target: FushiTargetApp) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.FUSHI_TARGET_APP] = target.prefValue
         }
     }
 

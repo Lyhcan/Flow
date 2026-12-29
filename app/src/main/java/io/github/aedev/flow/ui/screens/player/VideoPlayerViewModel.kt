@@ -13,6 +13,7 @@ import io.github.aedev.flow.data.engagement.HiddenPositions
 import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
 import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
 import io.github.aedev.flow.data.local.*
+import io.github.aedev.flow.data.local.dao.WatchProgress
 import io.github.aedev.flow.data.localmedia.LocalMediaDetails
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Comment
@@ -29,6 +30,8 @@ import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.data.video.VideoQueueStore
 import io.github.aedev.flow.di.IoDispatcher
 import io.github.aedev.flow.di.NetworkIoDispatcher
+import io.github.aedev.flow.fushi.FushiInstallStatus
+import io.github.aedev.flow.fushi.FushiPlaybackCoordinator
 import io.github.aedev.flow.innertube.pages.VideoCommentSort
 import io.github.aedev.flow.innertube.pages.VideoDescriptionPage
 import io.github.aedev.flow.player.EnhancedPlayerManager
@@ -97,6 +100,7 @@ class VideoPlayerViewModel
         private val resetYouTubeSession: ResetYouTubeSession,
         private val feedback: VideoFeedbackUseCase,
         private val externalPlayer: ExternalPlayerHandoff,
+        private val fushiCoordinator: FushiPlaybackCoordinator,
         @NetworkIoDispatcher private val networkDispatcher: CoroutineDispatcher,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         accountActions: Optional<AccountActions> = Optional.empty(),
@@ -180,6 +184,12 @@ class VideoPlayerViewModel
 
         val canGoPrevious: StateFlow<Boolean> = loads.canGoPrevious
 
+        private val fushiBridge = fushiCoordinator.createSessionBridge(viewModelScope)
+
+        val fushiOpenVideos: StateFlow<Boolean> = fushiBridge.openVideosInFushi
+
+        fun probeFushiInstallStatus(): FushiInstallStatus = fushiCoordinator.probeInstallStatus()
+
         private val requests =
             PlaybackRequestController(
                 context = context,
@@ -194,6 +204,7 @@ class VideoPlayerViewModel
                 recovery = recovery,
                 presence = presence,
                 scope = viewModelScope,
+                fushiInterception = fushiBridge,
             )
 
         val expandPlayerRequest: SharedFlow<Unit> = requests.expandPlayerRequest
@@ -347,15 +358,26 @@ class VideoPlayerViewModel
             video: Video,
             userOpened: Boolean = true,
             startPositionMs: Long? = null,
-        ) = requests.playVideo(video, userOpened, startPositionMs)
+            forceInternal: Boolean = false,
+        ) = requests.playVideo(video, userOpened, startPositionMs, forceInternal)
 
         /** Opens [video] from History, inside the playlist it was last played from when there was one. */
         fun playFromHistory(video: Video) {
+            if (requests.tryInterceptHistoryVideo(video)) return
             viewModelScope.launch {
                 val queue = if (GlobalPlayerState.currentVideo.value?.id == video.id) null else recentQueues.find(video.id)
                 if (queue != null) playSavedQueue(queue) else playVideo(video)
             }
         }
+
+        fun openInFushi(
+            launchContext: Context,
+            video: Video,
+            titleOverride: String? = null,
+            thumbnailOverride: String? = null,
+            watchProgressOverride: WatchProgress? = null,
+            isDownloadedOffline: Boolean = false,
+        ) = requests.openInFushi(launchContext, video, titleOverride, thumbnailOverride, watchProgressOverride, isDownloadedOffline)
 
         private fun playSavedQueue(saved: SavedVideoQueue) =
             playPlaylist(saved.videos, saved.index, saved.title, more = saved.source?.let(queueSources::from))
@@ -401,7 +423,8 @@ class VideoPlayerViewModel
             title: String? = null,
             shuffle: Boolean? = null,
             more: QueuePageSource? = null,
-        ) = requests.playPlaylist(videos, startIndex, title, shuffle, more)
+            forceInternal: Boolean = false,
+        ) = requests.playPlaylist(videos, startIndex, title, shuffle, more, forceInternal)
 
         fun playNext() = requests.playNext()
 

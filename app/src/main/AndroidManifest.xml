@@ -98,6 +98,8 @@
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
+        <package android:name="app.fushi.reader" />
+        <package android:name="app.fushi.reader.bench" />
     </queries>
 
     <application

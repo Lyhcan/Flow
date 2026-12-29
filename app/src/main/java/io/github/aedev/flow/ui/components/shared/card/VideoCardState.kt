@@ -88,6 +88,8 @@ class VideoWatchProgressStore internal constructor(
 ) {
     internal fun progressFor(videoId: String): Float? = entries.value.let { it.rows[videoId]?.cardProgress(it.countImported, it.threshold) }
 
+    internal fun entryFor(videoId: String): WatchProgress? = entries.value.rows[videoId]
+
     internal fun shortProgressFor(videoId: String): Float? =
         entries.value.let {
             it.rows[videoId]?.cardProgress(it.countImported, SHORT_WATCHED_THRESHOLD)

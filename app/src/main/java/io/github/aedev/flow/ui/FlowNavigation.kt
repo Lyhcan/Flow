@@ -262,7 +262,7 @@ fun NavGraphBuilder.flowAppGraph(
             },
             onDownloadedVideoClick = { videos, index ->
                 val videoList = videos.map { it.video }
-                playerViewModel.playPlaylist(videoList, index, downloadsSourceName)
+                playerViewModel.playPlaylist(videoList, index, downloadsSourceName, forceInternal = true)
             },
             onDownloadedMusicClick = { tracks, index ->
                 val musicTracks = tracks.map { it.track }

@@ -168,6 +168,7 @@ class WatchGradingWiringTest {
             resetYouTubeSession = mockk(relaxed = true),
             feedback = feedback,
             externalPlayer = mockk(relaxed = true),
+            fushiCoordinator = mockk(relaxed = true),
             networkDispatcher = testDispatcher,
             ioDispatcher = testDispatcher,
         )

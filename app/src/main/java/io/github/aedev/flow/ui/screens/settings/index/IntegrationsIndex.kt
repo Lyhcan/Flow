@@ -239,6 +239,24 @@ internal object IntegrationsIndex {
             section = R.string.fushi_settings_title,
             destination = page,
         )
+    val fushiSyncProgress =
+        SettingEntry(
+            key = "integrations.fushi.sync_progress",
+            title = R.string.fushi_sync_progress_title,
+            summary = R.string.fushi_sync_progress_summary,
+            keywords = R.string.settings_keywords_fushi,
+            section = R.string.fushi_settings_title,
+            destination = page,
+        )
+    val fushiSyncRecommendations =
+        SettingEntry(
+            key = "integrations.fushi.sync_recommendations",
+            title = R.string.fushi_sync_recommendations_title,
+            summary = R.string.fushi_sync_recommendations_summary,
+            keywords = R.string.settings_keywords_fushi,
+            section = R.string.fushi_settings_title,
+            destination = page,
+        )
 
     val all =
         listOf(
@@ -269,5 +287,7 @@ internal object IntegrationsIndex {
             discordAccount,
             fushiOpenVideos,
             fushiTargetApp,
+            fushiSyncProgress,
+            fushiSyncRecommendations,
         )
 }

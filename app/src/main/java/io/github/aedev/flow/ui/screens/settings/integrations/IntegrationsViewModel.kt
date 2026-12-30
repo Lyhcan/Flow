@@ -74,6 +74,8 @@ class IntegrationsViewModel
         val discordState = discord.settingsState
         val fushiOpenVideos = preferences.openVideosInFushi.asState(false)
         val fushiTargetApp = preferences.fushiTargetApp.asState(FushiTargetApp.AUTO)
+        val fushiSyncProgress = preferences.fushiSyncProgress.asState(true)
+        val fushiSyncRecommendations = preferences.fushiSyncRecommendations.asState(true)
         private val _fushiInstallStatus = MutableStateFlow(fushiProbe.probe())
         val fushiInstallStatus: StateFlow<FushiInstallStatus> = _fushiInstallStatus.asStateFlow()
 
@@ -166,6 +168,10 @@ class IntegrationsViewModel
         fun setFushiOpenVideos(value: Boolean) = write { preferences.setOpenVideosInFushi(value) }
 
         fun setFushiTargetApp(target: FushiTargetApp) = write { preferences.setFushiTargetApp(target) }
+
+        fun setFushiSyncProgress(value: Boolean) = write { preferences.setFushiSyncProgress(value) }
+
+        fun setFushiSyncRecommendations(value: Boolean) = write { preferences.setFushiSyncRecommendations(value) }
 
         fun refreshFushiInstallStatus() {
             _fushiInstallStatus.value = fushiProbe.probe()

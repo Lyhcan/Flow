@@ -3409,6 +3409,10 @@
     <string name="fushi_watch_in_fushi">Watch in Fushi</string>
     <string name="fushi_app_not_installed">%1$s isn\'t installed — playing in Flow</string>
     <string name="fushi_open_failed">Couldn\'t open in %1$s — playing in Flow</string>
+    <string name="fushi_sync_progress_title">Sync watch progress from Fushi</string>
+    <string name="fushi_sync_progress_summary">Update History and Continue watching when videos opened from Flow are watched in Fushi.</string>
+    <string name="fushi_sync_recommendations_title">Update Flow recommendations</string>
+    <string name="fushi_sync_recommendations_summary">Use Fushi watch progress to train the Flow Engine. Respects Deep Flow and paused history.</string>
     <string name="dlna_stop_casting">Stop Casting</string>
     <string name="cast_to_tv_desc">Play the queue on a TV or speaker</string>
     <string name="cast_song_unavailable">Can\'t cast %1$s, skipped</string>

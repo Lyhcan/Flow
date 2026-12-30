@@ -22,8 +22,35 @@ object FushiContract {
     const val EXTRA_ORIGIN_APP = "origin_app"
     const val ORIGIN_APP_FLOW_TUBE = "flow_tube"
 
+    // Stage 2 (Contract v1): outgoing sync extras
+    const val EXTRA_PROGRESS_PENDING_INTENT = "progress_pending_intent"
+    const val EXTRA_SESSION_ID = "session_id"
+
+    // Stage 2 (Contract v1): immutable PendingIntent data URI components
+    const val SYNC_URI_SCHEME = "flow-fushi-sync"
+    const val SYNC_URI_HOST_SESSION = "session"
+    const val SYNC_URI_QUERY_PROFILE = "profile"
+
+    // Stage 2 (Contract v1): incoming fillInIntent extras
+    const val EXTRA_POSITION_MS = "position_ms"
+    const val EXTRA_DURATION_MS = "duration_ms"
+    const val EXTRA_WATCHED_RATIO = "watched_ratio"
+    const val EXTRA_COMPLETED = "completed"
+    const val EXTRA_EVENT = "event"
+    const val EXTRA_IS_FINAL = "is_final"
+    const val EXTRA_WATCHED_MS = "watched_ms"
+
+    const val EVENT_CHECKPOINT = "checkpoint"
+    const val EVENT_PAUSE = "pause"
+    const val EVENT_EXIT = "exit"
+    const val EVENT_SWITCH = "switch"
+    const val EVENT_COMPLETED = "completed"
+    const val EVENT_DISCARD = "discard"
+
     const val PREF_OPEN_VIDEOS_IN_FUSHI = "fushi_open_videos_enabled"
     const val PREF_FUSHI_TARGET_APP = "fushi_target_app"
+    const val PREF_FUSHI_SYNC_PROGRESS = "fushi_sync_progress_enabled"
+    const val PREF_FUSHI_SYNC_RECOMMENDATIONS = "fushi_sync_recommendations_enabled"
 }
 
 /** User-selectable Fushi package target stored in DataStore device preferences. */
@@ -37,8 +64,7 @@ enum class FushiTargetApp(
     ;
 
     companion object {
-        fun fromPrefValue(value: String?): FushiTargetApp =
-            entries.firstOrNull { it.prefValue == value } ?: AUTO
+        fun fromPrefValue(value: String?): FushiTargetApp = entries.firstOrNull { it.prefValue == value } ?: AUTO
     }
 }
 
@@ -60,4 +86,5 @@ data class FushiLaunchPayload(
     val channel: String?,
     val thumbnailUrl: String?,
     val startMs: Long?,
+    val sessionId: String? = null,
 )

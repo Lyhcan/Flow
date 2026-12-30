@@ -65,6 +65,7 @@ internal fun IntegrationsScreen(
     val aiListSourceInput by viewModel.aiListSourceInput.collectAsStateWithLifecycle()
     val fushiTargetApp by viewModel.fushiTargetApp.collectAsStateWithLifecycle()
     val fushiInstallStatus by viewModel.fushiInstallStatus.collectAsStateWithLifecycle()
+    val fushiSyncProgress by viewModel.fushiSyncProgress.collectAsStateWithLifecycle()
     val aiListSourceLabel = if (aiListSource.isDefault) stringResource(R.string.ai_list_source_default) else aiListSource.host
     val aiReportNameLabel = aiReportName.ifBlank { stringResource(R.string.ai_report_name_unset) }
     val uriHandler = LocalUriHandler.current
@@ -151,6 +152,11 @@ internal fun IntegrationsScreen(
             targetApp = fushiTargetApp,
             installStatus = fushiInstallStatus,
             onPickTargetApp = { dialog = IntegrationsDialog.FUSHI_TARGET_APP },
+            syncProgress = viewModel.fushiSyncProgress,
+            onSyncProgressChange = viewModel::setFushiSyncProgress,
+            syncProgressEnabled = fushiSyncProgress,
+            syncRecommendations = viewModel.fushiSyncRecommendations,
+            onSyncRecommendationsChange = viewModel::setFushiSyncRecommendations,
         )
         if (BuildConfig.UPDATER_ENABLED) {
             discordSection(

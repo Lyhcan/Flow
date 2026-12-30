@@ -117,6 +117,8 @@ private val BackupExcludedKeys =
         "recent_share_targets",
         FushiContract.PREF_OPEN_VIDEOS_IN_FUSHI,
         FushiContract.PREF_FUSHI_TARGET_APP,
+        FushiContract.PREF_FUSHI_SYNC_PROGRESS,
+        FushiContract.PREF_FUSHI_SYNC_RECOMMENDATIONS,
     )
 
 private val ReminderJson = Json { ignoreUnknownKeys = true }
@@ -629,6 +631,8 @@ class PlayerPreferences(
         val DOWNLOAD_SUBTITLE_FILE = device(booleanPreferencesKey("download_subtitle_file"))
         val OPEN_VIDEOS_IN_FUSHI = device(booleanPreferencesKey(FushiContract.PREF_OPEN_VIDEOS_IN_FUSHI))
         val FUSHI_TARGET_APP = device(stringPreferencesKey(FushiContract.PREF_FUSHI_TARGET_APP))
+        val FUSHI_SYNC_PROGRESS = device(booleanPreferencesKey(FushiContract.PREF_FUSHI_SYNC_PROGRESS))
+        val FUSHI_SYNC_RECOMMENDATIONS = device(booleanPreferencesKey(FushiContract.PREF_FUSHI_SYNC_RECOMMENDATIONS))
         val AUTO_DOWNLOAD_OPENED_VIDEOS = device(stringPreferencesKey("auto_download_opened_videos"))
         val PROXY_ENABLED = device(booleanPreferencesKey("proxy_enabled"))
         val PROXY_TYPE = device(stringPreferencesKey("proxy_type"))
@@ -5873,6 +5877,26 @@ class PlayerPreferences(
     suspend fun setFushiTargetApp(target: FushiTargetApp) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.FUSHI_TARGET_APP] = target.prefValue
+        }
+    }
+
+    val fushiSyncProgress: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.FUSHI_SYNC_PROGRESS] ?: true }
+
+    suspend fun setFushiSyncProgress(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.FUSHI_SYNC_PROGRESS] = enabled
+        }
+    }
+
+    val fushiSyncRecommendations: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.FUSHI_SYNC_RECOMMENDATIONS] ?: true }
+
+    suspend fun setFushiSyncRecommendations(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.FUSHI_SYNC_RECOMMENDATIONS] = enabled
         }
     }
 

@@ -10,10 +10,13 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.WatchProgressStore
 import io.github.aedev.flow.data.local.dao.WatchProgress
 import io.github.aedev.flow.data.local.entity.DownloadItemStatus
+import io.github.aedev.flow.data.local.entity.DownloadWithItems
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.profile.ActiveProfile
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -21,6 +24,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -68,6 +72,13 @@ interface FushiPlaybackInterception {
     }
 }
 
+internal fun extractOfflineVideoDownloadIds(downloads: List<DownloadWithItems>): Set<String> =
+    downloads
+        .asSequence()
+        .filter { it.overallStatus == DownloadItemStatus.COMPLETED && !it.isAudioOnly && it.items.isNotEmpty() }
+        .map { it.download.videoId }
+        .toSet()
+
 /**
  * Coordinates Fushi package resolution, intent launch, fallback toast messaging, and creation of
  * the per-ViewModel [FushiPlaybackBridge].
@@ -81,8 +92,11 @@ class FushiPlaybackCoordinator
         private val installProbe: FushiInstallationProbe,
         private val watchProgressStore: WatchProgressStore,
         private val videoDownloadManager: VideoDownloadManager,
+        private val sessionStore: FushiLaunchSessionStore,
     ) {
         fun probeInstallStatus(): FushiInstallStatus = installProbe.probe()
+
+        internal fun offlineVideoDownloadIds(): Flow<Set<String>> = videoDownloadManager.allDownloads.map(::extractOfflineVideoDownloadIds)
 
         fun createSessionBridge(scope: CoroutineScope): FushiPlaybackBridge =
             FushiPlaybackBridge(
@@ -102,6 +116,7 @@ class FushiPlaybackCoordinator
             watchProgress: WatchProgress?,
             titleOverride: String?,
             thumbnailOverride: String?,
+            syncProgressEnabled: Boolean,
             onBeforeLaunch: () -> Unit,
         ): Boolean {
             val status = installProbe.probe()
@@ -110,7 +125,7 @@ class FushiPlaybackCoordinator
                 showTargetToast(R.string.fushi_app_not_installed, targetMode)
                 return false
             }
-            val payload =
+            val basePayload =
                 FushiPlaybackPolicy.buildLaunchPayload(
                     video = video,
                     targetPackage = targetPackage,
@@ -120,7 +135,50 @@ class FushiPlaybackCoordinator
                     thumbnailOverride = thumbnailOverride,
                 ) ?: return false
 
-            val intent = FushiIntentBuilder.build(payload, isActivityContext = launchContext is Activity)
+            val payload: FushiLaunchPayload
+            val progressPendingIntent =
+                if (syncProgressEnabled) {
+                    val sessionId = UUID.randomUUID().toString()
+                    val profileId = ActiveProfile.get(appContext).id
+                    payload = basePayload.copy(sessionId = sessionId)
+                    sessionStore.recordLaunch(
+                        FushiLaunchSession(
+                            sessionId = sessionId,
+                            profileId = profileId,
+                            launchedAtMs = System.currentTimeMillis(),
+                            videoId = video.id,
+                            title = payload.title ?: video.title,
+                            channelName = payload.channel ?: video.channelName,
+                            channelId = video.channelId,
+                            thumbnailUrl = payload.thumbnailUrl ?: video.thumbnailUrl,
+                            durationSeconds = video.duration,
+                            tags = video.tags,
+                            category = video.category,
+                            descriptionFirstLine =
+                                video.description
+                                    .lineSequence()
+                                    .firstOrNull { it.isNotBlank() }
+                                    .orEmpty(),
+                            isLive = video.isLive,
+                            isShort = video.isShort,
+                        ),
+                    )
+                    FushiIntentBuilder.buildProgressPendingIntent(
+                        appContext = appContext,
+                        sessionId = sessionId,
+                        profileId = profileId,
+                    )
+                } else {
+                    payload = basePayload
+                    null
+                }
+
+            val intent =
+                FushiIntentBuilder.build(
+                    payload = payload,
+                    isActivityContext = launchContext is Activity,
+                    progressPendingIntent = progressPendingIntent,
+                )
             onBeforeLaunch()
             return try {
                 launchContext.startActivity(intent)
@@ -137,6 +195,7 @@ class FushiPlaybackCoordinator
         private fun targetDisplayName(targetMode: FushiTargetApp): String =
             when (targetMode) {
                 FushiTargetApp.FUSHI_BENCH -> appContext.getString(R.string.fushi_target_fushi_bench)
+
                 FushiTargetApp.FUSHI,
                 FushiTargetApp.AUTO,
                 -> appContext.getString(R.string.fushi_target_fushi)
@@ -172,6 +231,9 @@ class FushiPlaybackBridge internal constructor(
     val fushiTargetApp: StateFlow<FushiTargetApp> =
         preferences.fushiTargetApp.stateIn(scope, SharingStarted.Eagerly, FushiTargetApp.AUTO)
 
+    val fushiSyncProgress: StateFlow<Boolean> =
+        preferences.fushiSyncProgress.stateIn(scope, SharingStarted.Eagerly, true)
+
     @Volatile
     private var watchProgressMap: Map<String, WatchProgress> = emptyMap()
 
@@ -189,13 +251,7 @@ class FushiPlaybackBridge internal constructor(
             openVideosInFushi
                 .flatMapLatest { enabled ->
                     if (enabled) {
-                        videoDownloadManager.allDownloads.map { list ->
-                            list
-                                .asSequence()
-                                .filter { it.overallStatus == DownloadItemStatus.COMPLETED && !it.isAudioOnly && it.items.isNotEmpty() }
-                                .map { it.download.videoId }
-                                .toSet()
-                        }
+                        coordinator.offlineVideoDownloadIds()
                     } else {
                         flowOf(emptySet())
                     }
@@ -222,6 +278,7 @@ class FushiPlaybackBridge internal constructor(
             watchProgress = watchProgressMap[video.id],
             titleOverride = null,
             thumbnailOverride = null,
+            syncProgressEnabled = fushiSyncProgress.value,
             onBeforeLaunch = onBeforeLaunch,
         )
     }
@@ -246,6 +303,7 @@ class FushiPlaybackBridge internal constructor(
             watchProgress = watchProgressOverride ?: watchProgressMap[video.id],
             titleOverride = titleOverride,
             thumbnailOverride = thumbnailOverride,
+            syncProgressEnabled = fushiSyncProgress.value,
             onBeforeLaunch = onBeforeLaunch,
         )
     }

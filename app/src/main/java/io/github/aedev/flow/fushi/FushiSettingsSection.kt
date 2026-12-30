@@ -20,6 +20,11 @@ internal fun SettingsListScope.fushiSection(
     targetApp: FushiTargetApp,
     installStatus: FushiInstallStatus,
     onPickTargetApp: () -> Unit,
+    syncProgress: StateFlow<Boolean>,
+    onSyncProgressChange: (Boolean) -> Unit,
+    syncProgressEnabled: Boolean,
+    syncRecommendations: StateFlow<Boolean>,
+    onSyncRecommendationsChange: (Boolean) -> Unit,
 ) {
     group(key = "integrations.fushi.group", header = R.string.fushi_settings_title) {
         switch(
@@ -35,6 +40,17 @@ internal fun SettingsListScope.fushiSection(
         ) {
             fushiTargetSummary(targetApp, installStatus)
         }
+        switch(
+            entry = IntegrationsIndex.fushiSyncProgress,
+            state = syncProgress,
+            onCheckedChange = onSyncProgressChange,
+        )
+        switch(
+            entry = IntegrationsIndex.fushiSyncRecommendations,
+            state = syncRecommendations,
+            onCheckedChange = onSyncRecommendationsChange,
+            enabled = syncProgressEnabled,
+        )
     }
 }
 
@@ -95,9 +111,17 @@ private fun fushiOptionDetail(
     installStatus: FushiInstallStatus,
 ): String =
     when (option) {
-        FushiTargetApp.AUTO -> fushiAutoResolvedText(installStatus)
-        FushiTargetApp.FUSHI -> stringResource(if (installStatus.fushiInstalled) R.string.fushi_status_installed else R.string.fushi_status_not_installed)
-        FushiTargetApp.FUSHI_BENCH -> stringResource(if (installStatus.benchInstalled) R.string.fushi_status_installed else R.string.fushi_status_not_installed)
+        FushiTargetApp.AUTO -> {
+            fushiAutoResolvedText(installStatus)
+        }
+
+        FushiTargetApp.FUSHI -> {
+            stringResource(if (installStatus.fushiInstalled) R.string.fushi_status_installed else R.string.fushi_status_not_installed)
+        }
+
+        FushiTargetApp.FUSHI_BENCH -> {
+            stringResource(if (installStatus.benchInstalled) R.string.fushi_status_installed else R.string.fushi_status_not_installed)
+        }
     }
 
 @Composable

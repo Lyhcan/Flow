@@ -344,6 +344,9 @@
         <receiver
             android:name=".widget.core.action.WidgetPlaybackReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".fushi.FushiProgressReceiver"
+            android:exported="false" />
         <!-- Opened by the music service over the lock screen while the setting is on (#1859). -->
         <activity
             android:name=".ui.screens.lockscreen.LockScreenPlayerActivity"

@@ -256,6 +256,7 @@ class PlayerPreferences(
         val CHANNEL_OPENS_ON_VIDEOS = booleanPreferencesKey("channel_opens_on_videos")
         val CHANNEL_WATCH_FILTER = stringPreferencesKey("channel_watch_filter")
         val INNER_PAGES_SHOW_NAV_BAR = booleanPreferencesKey("inner_pages_show_nav_bar")
+        val TAB_TAP_GOES_BACK = booleanPreferencesKey("tab_tap_goes_back")
         val MUSIC_NAVIGATION_ENABLED = booleanPreferencesKey("music_navigation_enabled")
         val SEARCH_NAV_TAB_ENABLED = booleanPreferencesKey("search_nav_tab_enabled")
         val CATEGORIES_NAV_TAB_ENABLED = booleanPreferencesKey("categories_nav_tab_enabled")
@@ -372,6 +373,7 @@ class PlayerPreferences(
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val NOTIF_NEW_VIDEOS_ENABLED = booleanPreferencesKey("notif_new_videos_enabled")
         val NOTIF_SHORTS_ENABLED = booleanPreferencesKey("notif_shorts_enabled")
+        val NOTIF_SCHEDULED_ENABLED = booleanPreferencesKey("notif_scheduled_enabled")
         val NOTIF_REMINDERS_ENABLED = booleanPreferencesKey("notif_reminders_enabled")
         val NOTIF_GENERAL_ENABLED = booleanPreferencesKey("notif_general_enabled")
 
@@ -528,6 +530,8 @@ class PlayerPreferences(
         val SUBSCRIPTION_SHOW_LIVE = booleanPreferencesKey("subscription_show_live")
         val SUBSCRIPTION_SHOW_UPCOMING = booleanPreferencesKey("subscription_show_upcoming")
         val SUBSCRIPTION_SHORTS_EXCLUDED_CHANNELS = stringSetPreferencesKey("subscription_shorts_excluded_channels")
+        val NOTIF_MUTED_SHORTS_CHANNELS = stringSetPreferencesKey("notif_muted_shorts_channels")
+        val NOTIF_MUTED_LIVE_CHANNELS = stringSetPreferencesKey("notif_muted_live_channels")
         val AUTO_DOWNLOAD_CHANNELS = stringSetPreferencesKey("auto_download_channels")
         val CHANNEL_AUTO_DOWNLOAD_PENDING = stringSetPreferencesKey("channel_auto_download_pending")
         val UPCOMING_VIDEO_REMINDER_IDS = stringSetPreferencesKey("upcoming_video_reminder_ids")
@@ -2195,6 +2199,18 @@ class PlayerPreferences(
         }
     }
 
+    /** Whether tapping the open tab on a page inside it goes back to the tab's first screen (#2678). */
+    val tabTapGoesBack: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.TAB_TAP_GOES_BACK] ?: true }
+            .distinctUntilChanged()
+
+    suspend fun setTabTapGoesBack(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.TAB_TAP_GOES_BACK] = enabled
+        }
+    }
+
     suspend fun setSearchShowsNavBar(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.SEARCH_SHOWS_NAV_BAR] = enabled
@@ -3345,6 +3361,49 @@ class PlayerPreferences(
     suspend fun setNotifShortsEnabled(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.NOTIF_SHORTS_ENABLED] = enabled
+        }
+    }
+
+    /** Alerts for streams and premieres when they are announced; off, they alert once, at their start (#3073). */
+    val notifScheduledEnabled: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.NOTIF_SCHEDULED_ENABLED] ?: true }
+
+    suspend fun setNotifScheduledEnabled(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.NOTIF_SCHEDULED_ENABLED] = enabled
+        }
+    }
+
+    /** Channels whose bell leaves Shorts out (#3072). */
+    val mutedShortsChannels: Flow<Set<String>> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.NOTIF_MUTED_SHORTS_CHANNELS].orEmpty() }
+
+    suspend fun setChannelShortsMuted(
+        channelId: String,
+        muted: Boolean,
+    ) {
+        if (channelId.isBlank()) return
+        context.playerPreferencesDataStore.edit { preferences ->
+            val current = preferences[Keys.NOTIF_MUTED_SHORTS_CHANNELS].orEmpty()
+            preferences[Keys.NOTIF_MUTED_SHORTS_CHANNELS] = if (muted) current + channelId else current - channelId
+        }
+    }
+
+    /** Channels whose bell leaves streams out: scheduled, running and finished ones (#3072). */
+    val mutedLiveChannels: Flow<Set<String>> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.NOTIF_MUTED_LIVE_CHANNELS].orEmpty() }
+
+    suspend fun setChannelLiveMuted(
+        channelId: String,
+        muted: Boolean,
+    ) {
+        if (channelId.isBlank()) return
+        context.playerPreferencesDataStore.edit { preferences ->
+            val current = preferences[Keys.NOTIF_MUTED_LIVE_CHANNELS].orEmpty()
+            preferences[Keys.NOTIF_MUTED_LIVE_CHANNELS] = if (muted) current + channelId else current - channelId
         }
     }
 
@@ -7679,7 +7738,7 @@ enum class ThumbnailSize {
     SMALL,
 }
 
-/** When the bottom bar names its tabs under their icons. */
+/** When the bottom bar and the side rail name their tabs under the icons. */
 enum class NavBarLabels {
     ALWAYS,
     SELECTED,

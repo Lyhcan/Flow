@@ -1093,6 +1093,8 @@
     <string name="notif_inbox_dialog_body">Phone notifications still follow each channel\'s bell.</string>
     <string name="notif_type_shorts">Shorts</string>
     <string name="notif_type_shorts_subtitle">Include Shorts in new-video alerts from subscriptions</string>
+    <string name="notif_type_scheduled">Scheduled streams and premieres</string>
+    <string name="notif_type_scheduled_subtitle">When off, you only get an alert when they start</string>
     <string name="notif_type_downloads">Download Notifications</string>
     <string name="notif_type_downloads_subtitle">Progress, completion, and failure alerts</string>
     <string name="notif_type_reminders">Screen Time Reminders</string>
@@ -1708,6 +1710,8 @@
     <string name="content_settings_navbar_show_on_search_subtitle">Keep the bar on the Search screen</string>
     <string name="content_settings_navbar_show_on_other_pages_title">Show navigation bar on other pages</string>
     <string name="content_settings_navbar_show_on_other_pages_subtitle">Keep the bar on channels, playlists and other pages</string>
+    <string name="settings_nav_tap_goes_back_title">Tap the open tab to go back</string>
+    <string name="settings_nav_tap_goes_back_summary">From a page, return to the tab\'s first screen</string>
     <string name="content_settings_disable_shorts_player_title">Disable Shorts Player</string>
     <string name="content_settings_disable_shorts_player_subtitle">Play Shorts in the regular video player</string>
     <string name="content_settings_shorts_player_prompt_title">Shorts player suggestion</string>
@@ -5104,7 +5108,7 @@
     <string name="settings_keywords_nav_bar">bottom bar, tabs, navigation rail</string>
     <string name="settings_keywords_nav_labels">labels, names, icons only, text</string>
     <string name="settings_nav_labels_title">Tab labels</string>
-    <string name="settings_nav_labels_summary">Names under the icons in the bottom bar</string>
+    <string name="settings_nav_labels_summary">Names under the icons in the navigation bar</string>
     <string name="settings_nav_labels_always">Always</string>
     <string name="settings_nav_labels_selected">Selected</string>
     <string name="settings_nav_labels_never">Never</string>
@@ -5360,7 +5364,7 @@
     <string name="settings_keywords_downloads">save offline, folder, storage, sd card</string>
     <string name="settings_keywords_cache">cache size, cache limit, media cache, storage, disk space</string>
     <string name="settings_section_notification_types">Notify me about</string>
-    <string name="settings_keywords_notifications">alerts, push, new uploads, background checks, shorts</string>
+    <string name="settings_keywords_notifications">alerts, push, new uploads, background checks, shorts, live, upcoming</string>
     <string name="settings_section_proxy_server">Server</string>
     <string name="settings_section_proxy_sign_in">Sign-in</string>
     <string name="settings_keywords_network">proxy, socks, http, vpn, connection</string>
@@ -5974,6 +5978,7 @@
         <item quantity="other">%d channels</item>
     </plurals>
     <string name="subscribe_menu_download_new_uploads">Download new uploads</string>
+    <string name="subscribe_menu_live_streams">Live streams</string>
     <string name="recap_top_albums">Top albums</string>
     <string name="music_home_your_subscriptions">Your subscriptions</string>
     <string name="music_home_shelf_rotation">Time of day mix</string>
